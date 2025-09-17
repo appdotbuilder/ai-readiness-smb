@@ -1,9 +1,23 @@
+import { db } from '../db';
+import { answersTable } from '../db/schema';
 import { type Answer } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function getSessionAnswers(sessionId: number): Promise<Answer[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to retrieve all answers submitted for a specific
-    // assessment session, useful for displaying progress or allowing users to
-    // review and modify their responses before finalizing the assessment.
-    return Promise.resolve([]);
-}
+export const getSessionAnswers = async (sessionId: number): Promise<Answer[]> => {
+  try {
+    // Query all answers for the given session ID
+    const results = await db.select()
+      .from(answersTable)
+      .where(eq(answersTable.session_id, sessionId))
+      .execute();
+
+    // Convert numeric fields back to numbers before returning
+    return results.map(answer => ({
+      ...answer,
+      score: parseFloat(answer.score) // Convert string back to number
+    }));
+  } catch (error) {
+    console.error('Failed to retrieve session answers:', error);
+    throw error;
+  }
+};

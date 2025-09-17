@@ -1,19 +1,31 @@
+import { db } from '../db';
+import { assessmentSessionsTable } from '../db/schema';
+import { eq } from 'drizzle-orm';
 import { type AssessmentSession } from '../schema';
 
-export async function getAssessmentSession(sessionId: number): Promise<AssessmentSession | null> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to retrieve a specific assessment session by ID,
-    // allowing users to continue their assessment or view their results.
-    // Returns null if session is not found.
-    return Promise.resolve({
-        id: sessionId,
-        company_name: "Placeholder Company",
-        company_size: "11-50",
-        industry: "Technology",
-        contact_email: "placeholder@example.com",
-        started_at: new Date(),
-        completed_at: null,
-        overall_score: null,
-        created_at: new Date()
-    } as AssessmentSession);
-}
+export const getAssessmentSession = async (sessionId: number): Promise<AssessmentSession | null> => {
+  try {
+    // Query the database for the session
+    const result = await db.select()
+      .from(assessmentSessionsTable)
+      .where(eq(assessmentSessionsTable.id, sessionId))
+      .limit(1)
+      .execute();
+
+    // Return null if session not found
+    if (result.length === 0) {
+      return null;
+    }
+
+    const session = result[0];
+
+    // Convert numeric fields back to numbers for the response
+    return {
+      ...session,
+      overall_score: session.overall_score ? parseFloat(session.overall_score) : null
+    };
+  } catch (error) {
+    console.error('Get assessment session failed:', error);
+    throw error;
+  }
+};
